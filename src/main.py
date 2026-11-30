@@ -1,7 +1,7 @@
 from pathlib import Path
 from maze import Maze
 from object import Robot
-
+from object import Algorytm
 FILE_NAME = "labirynt4.txt"
 
 
@@ -33,7 +33,7 @@ def main():
     print("=" * 40)
     print(" WYNIKI ALGORYTMU BFS ")
     print("=" * 40)
-    bfs_path, bfs_visited = rob.bfs(labirynt)
+    bfs_path, bfs_visited = rob.bfs_dfs(labirynt, Algorytm.BFS)
     if bfs_path:
         labirynt.display_maze(path=bfs_path)
         print_cost(bfs_path)
@@ -45,7 +45,7 @@ def main():
     print("\n" + "=" * 40)
     print(" WYNIKI ALGORYTMU DFS ")
     print("=" * 40)
-    dfs_path, dfs_visited = rob.dfs(labirynt)
+    dfs_path, dfs_visited = rob.bfs_dfs(labirynt, Algorytm.DFS)
     if dfs_path:
         labirynt.display_maze(path=dfs_path)
         print_cost(dfs_path)

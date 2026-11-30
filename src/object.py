@@ -1,14 +1,14 @@
 from collections import deque, namedtuple
 from enum import Enum
-
 import heapq
 import math
+
 Punkt = namedtuple("Punkt", ["x", "y"])
 
 
 class Algorytm(Enum):
     BFS = 1
-    DFS = 2 
+    DFS = 2
 
 
 class Object:
@@ -57,7 +57,8 @@ class Robot(Object):
             curr = parent.get(curr)
         path.reverse()
         return path
-         @staticmethod
+
+    @staticmethod
     def heuristic_manhattan(pos: Punkt, goal: Punkt) -> float:
         """Odległość Manhattan: |x_n - x_G| + |y_n - y_G|."""
         return abs(pos.x - goal.x) + abs(pos.y - goal.y)
@@ -67,7 +68,7 @@ class Robot(Object):
         """Odległość Euklidesowa: sqrt((x_n - x_G)^2 + (y_n - y_G)^2)."""
         return math.sqrt((pos.x - goal.x) ** 2 + (pos.y - goal.y) ** 2)
 
-def bfs_dfs(self, maze, algorytm: Algorytm):
+    def bfs_dfs(self, maze, algorytm: Algorytm):
         """Wspólna pętla dla BFS i DFS — różnica sprowadza się do kolejki FIFO vs LIFO."""
         start = maze.start_pos
         goal = maze.goal_pos
@@ -98,9 +99,6 @@ def bfs_dfs(self, maze, algorytm: Algorytm):
 
     def dfs(self, maze):
         return self.bfs_dfs(maze, Algorytm.DFS)
-
-    def bfs(self, maze):
-        return self.bfs_dfs(maze, Algorytm.BFS)
 
     def a_star(self, maze, heuristic, alpha: float = 1.0, beta: float = 1.0):
         """
@@ -143,7 +141,7 @@ def bfs_dfs(self, maze, algorytm: Algorytm):
                 tentative_g = g_score[curr] + 1
 
                 # Aktualizacja trasy, jeśli znaleziono tańsze dojście do sąsiada
-                if tentative_g < g_score.get(neighbor, float('inf')):
+                if tentative_g < g_score.get(neighbor, float("inf")):
                     parent[neighbor] = curr
                     g_score[neighbor] = tentative_g
                     f_score = alpha * tentative_g + beta * heuristic(neighbor, goal)

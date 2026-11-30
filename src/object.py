@@ -1,8 +1,15 @@
-from collections import namedtuple, deque
+from collections import deque, namedtuple
+from enum import Enum
+
 import heapq
 import math
+Punkt = namedtuple("Punkt", ["x", "y"])
 
-Punkt = namedtuple('Punkt', ['x', 'y'])
+
+class Algorytm(Enum):
+    BFS = 1
+    DFS = 2 
+
 
 class Object:
     def __init__(self, x: int, y: int):
@@ -22,14 +29,14 @@ class Robot(Object):
         """Zwraca dozwolonych sąsiadów dla podanej pozycji (lub pozycji robota)."""
         curr = pos if pos is not None else self.position
         x, y = curr.x, curr.y
-        
+
         potentials = [
             Punkt(x, y - 1),  # Góra
             Punkt(x, y + 1),  # Dół
             Punkt(x - 1, y),  # Lewo
-            Punkt(x + 1, y)   # Prawo
+            Punkt(x + 1, y),  # Prawo
         ]
-        
+
         valid_neighbors = []
         height = len(maze.grid)
         width = len(maze.grid[0]) if height > 0 else 0
@@ -38,7 +45,7 @@ class Robot(Object):
             if 0 <= p.y < height and 0 <= p.x < width:
                 if maze.grid[p.y][p.x] != "1":
                     valid_neighbors.append(p)
-                    
+
         return valid_neighbors
 
     def reconstruct_path(self, parent: dict, start: Punkt, goal: Punkt) -> list[Punkt]:
@@ -50,9 +57,7 @@ class Robot(Object):
             curr = parent.get(curr)
         path.reverse()
         return path
-
-    
-    @staticmethod
+         @staticmethod
     def heuristic_manhattan(pos: Punkt, goal: Punkt) -> float:
         """Odległość Manhattan: |x_n - x_G| + |y_n - y_G|."""
         return abs(pos.x - goal.x) + abs(pos.y - goal.y)
@@ -62,19 +67,19 @@ class Robot(Object):
         """Odległość Euklidesowa: sqrt((x_n - x_G)^2 + (y_n - y_G)^2)."""
         return math.sqrt((pos.x - goal.x) ** 2 + (pos.y - goal.y) ** 2)
 
-    
-    def bfs(self, maze):
-        """Algorytm przeszukiwania wszerz (BFS). Zwraca (ścieżka, liczba_odwiedzonych_węzłów)."""
+def bfs_dfs(self, maze, algorytm: Algorytm):
+        """Wspólna pętla dla BFS i DFS — różnica sprowadza się do kolejki FIFO vs LIFO."""
         start = maze.start_pos
         goal = maze.goal_pos
 
-        queue = deque([start])
+        frontier = deque([start])
         visited = {start}
         parent = {start: None}
         visited_count = 0
 
-        while queue:
-            curr = queue.popleft()
+        while frontier:
+            # popleft() = BFS (FIFO), pop() = DFS (LIFO)
+            curr = frontier.popleft() if algorytm == Algorytm.BFS else frontier.pop()
             visited_count += 1
 
             if curr == goal:
@@ -84,34 +89,18 @@ class Robot(Object):
                 if neighbor not in visited:
                     visited.add(neighbor)
                     parent[neighbor] = curr
-                    queue.append(neighbor)
+                    frontier.append(neighbor)
 
         return None, visited_count
+
+    def bfs(self, maze):
+        return self.bfs_dfs(maze, Algorytm.BFS)
 
     def dfs(self, maze):
-        """Algorytm przeszukiwania w głąb (DFS). Zwraca (ścieżka, liczba_odwiedzonych_węzłów)."""
-        start = maze.start_pos
-        goal = maze.goal_pos
+        return self.bfs_dfs(maze, Algorytm.DFS)
 
-        stack = [start]
-        visited = {start}
-        parent = {start: None}
-        visited_count = 0
-
-        while stack:
-            curr = stack.pop()
-            visited_count += 1
-
-            if curr == goal:
-                return self.reconstruct_path(parent, start, goal), visited_count
-
-            for neighbor in self.get_neighbors(maze, curr):
-                if neighbor not in visited:
-                    visited.add(neighbor)
-                    parent[neighbor] = curr
-                    stack.append(neighbor)
-
-        return None, visited_count
+    def bfs(self, maze):
+        return self.bfs_dfs(maze, Algorytm.BFS)
 
     def a_star(self, maze, heuristic, alpha: float = 1.0, beta: float = 1.0):
         """

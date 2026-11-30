@@ -68,7 +68,7 @@ class Robot(Object):
         """Odległość Euklidesowa: sqrt((x_n - x_G)^2 + (y_n - y_G)^2)."""
         return math.sqrt((pos.x - goal.x) ** 2 + (pos.y - goal.y) ** 2)
 
-    def bfs_dfs(self, maze, algorytm: Algorytm):
+    def bfs_dfs(self, maze, algorytm: Algorytm, return_visited_nodes: bool = False):
         """Wspólna pętla dla BFS i DFS — różnica sprowadza się do kolejki FIFO vs LIFO."""
         start = maze.start_pos
         goal = maze.goal_pos
@@ -84,7 +84,8 @@ class Robot(Object):
             visited_count += 1
 
             if curr == goal:
-                return self.reconstruct_path(parent, start, goal), visited_count
+                extra = visited if return_visited_nodes else visited_count
+                return self.reconstruct_path(parent, start, goal), extra
 
             for neighbor in self.get_neighbors(maze, curr):
                 if neighbor not in visited:
@@ -92,38 +93,42 @@ class Robot(Object):
                     parent[neighbor] = curr
                     frontier.append(neighbor)
 
-        return None, visited_count
+        extra = visited if return_visited_nodes else visited_count
+        return None, extra
 
-    def bfs(self, maze):
-        return self.bfs_dfs(maze, Algorytm.BFS)
+    def bfs(self, maze, return_visited_nodes: bool = False):
+        return self.bfs_dfs(maze, Algorytm.BFS, return_visited_nodes=return_visited_nodes)
 
-    def dfs(self, maze):
-        return self.bfs_dfs(maze, Algorytm.DFS)
+    def dfs(self, maze, return_visited_nodes: bool = False):
+        return self.bfs_dfs(maze, Algorytm.DFS, return_visited_nodes=return_visited_nodes)
 
-    def a_star(self, maze, heuristic, alpha: float = 1.0, beta: float = 1.0):
+    def a_star(
+        self,
+        maze,
+        heuristic,
+        alpha: float = 1.0,
+        beta: float = 1.0,
+        return_visited_nodes: bool = False,
+    ):
         """
         Uogólniony algorytm A*: f(n) = alpha * g(n) + beta * h(n).
-        Zwraca (ścieżka, odwiedzone_stany).
+        Zwraca (ścieżka, odwiedzone_stany) lub (ścieżka, zbiór_odwiedzonych_punktów).
         """
         start = maze.start_pos
         goal = maze.goal_pos
 
-        # Kolejka priorytetowa (min-heap) przechowująca krotki: (f(n), licznik, punkt)
-        # Licznik zapobiega konfliktom przy identycznych wartościach f(n)
         counter = 0
         start_f = beta * heuristic(start, goal)
         open_set = [(start_f, counter, start)]
 
-        closed_set = set()       # Węzły już przetworzone
-        parent = {start: None}   # Mapa poprzedników do odtworzenia trasy
-        g_score = {start: 0}     # Rzeczywisty koszt dotarcia od S do danego węzła
+        closed_set = set()
+        parent = {start: None}
+        g_score = {start: 0}
         visited_count = 0
 
         while open_set:
-            # Pobranie ze zbioru otwartego węzła o najmniejszym f(n)
             _, _, curr = heapq.heappop(open_set)
 
-            # Pominięcie nieaktualnego wpisu w kolejce, jeśli węzeł był już rozwinięty
             if curr in closed_set:
                 continue
 
@@ -131,16 +136,15 @@ class Robot(Object):
             visited_count += 1
 
             if curr == goal:
-                return self.reconstruct_path(parent, start, goal), visited_count
+                extra = closed_set if return_visited_nodes else visited_count
+                return self.reconstruct_path(parent, start, goal), extra
 
             for neighbor in self.get_neighbors(maze, curr):
                 if neighbor in closed_set:
                     continue
 
-                # Koszt pojedynczego ruchu wynosi 1
                 tentative_g = g_score[curr] + 1
 
-                # Aktualizacja trasy, jeśli znaleziono tańsze dojście do sąsiada
                 if tentative_g < g_score.get(neighbor, float("inf")):
                     parent[neighbor] = curr
                     g_score[neighbor] = tentative_g
@@ -149,4 +153,5 @@ class Robot(Object):
                     counter += 1
                     heapq.heappush(open_set, (f_score, counter, neighbor))
 
-        return None, visited_count
+        extra = closed_set if return_visited_nodes else visited_count
+        return None, extra

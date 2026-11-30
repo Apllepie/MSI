@@ -3,14 +3,28 @@ from pathlib import Path
 from maze import Maze
 from object import Robot, Algorytm
 
-FILE_NAME = "labirynt4.txt"
+FILE_NAME = "labirynt3.txt"
 
 
 def run_timed(func, *args, **kwargs):
     t0 = time.perf_counter()
-    path, visited = func(*args, **kwargs)
+    path, visited_nodes = func(*args, **kwargs)
     elapsed_ms = (time.perf_counter() - t0) * 1000
-    return path, visited, elapsed_ms
+    return path, visited_nodes, elapsed_ms
+
+
+def build_view(title, path, visited_nodes, time_ms, heuristic="-", alpha="-", beta="-"):
+    return {
+        "title": title,
+        "path": path,
+        "visited": visited_nodes,
+        "cost": (len(path) - 1) if path else None,
+        "visited_count": len(visited_nodes) if visited_nodes is not None else None,
+        "time_ms": time_ms,
+        "heuristic": heuristic,
+        "alpha": alpha,
+        "beta": beta,
+    }
 
 
 def main():
@@ -19,47 +33,41 @@ def main():
     rob = Robot(labirynt.start_pos.x, labirynt.start_pos.y)
 
     views = [
-        {
-            "title": "Labirynt (Start)",
-            "path": None,
-            "visited": None,
-            "cost": None,
-            "visited_count": None,
-            "time_ms": None,
-        }
+        build_view("Labirynt (Start)", None, None, None)
     ]
 
-    bfs_path, bfs_visited, bfs_ms = run_timed(rob.bfs_dfs, labirynt, Algorytm.BFS)
-    views.append({
-        "title": "BFS",
-        "path": bfs_path,
-        "visited": None,
-        "cost": len(bfs_path) - 1 if bfs_path else None,
-        "visited_count": bfs_visited,
-        "time_ms": bfs_ms,
-    })
-
-    dfs_path, dfs_visited, dfs_ms = run_timed(rob.bfs_dfs, labirynt, Algorytm.DFS)
-    views.append({
-        "title": "DFS",
-        "path": dfs_path,
-        "visited": None,
-        "cost": len(dfs_path) - 1 if dfs_path else None,
-        "visited_count": dfs_visited,
-        "time_ms": dfs_ms,
-    })
-
-    astar_path, astar_visited, astar_ms = run_timed(
-        rob.a_star, labirynt, Robot.heuristic_manhattan, 1.0, 1.0
+    bfs_path, bfs_visited, bfs_ms = run_timed(
+        rob.bfs_dfs, labirynt, Algorytm.BFS, return_visited_nodes=True
     )
-    views.append({
-        "title": "A* (Manhattan, a=1, b=1)",
-        "path": astar_path,
-        "visited": None,
-        "cost": len(astar_path) - 1 if astar_path else None,
-        "visited_count": astar_visited,
-        "time_ms": astar_ms,
-    })
+    views.append(build_view("BFS", bfs_path, bfs_visited, bfs_ms))
+
+    dfs_path, dfs_visited, dfs_ms = run_timed(
+        rob.bfs_dfs, labirynt, Algorytm.DFS, return_visited_nodes=True
+    )
+    views.append(build_view("DFS", dfs_path, dfs_visited, dfs_ms))
+
+    configs = [
+        ("A* (Manhattan, a=1, b=1)", Robot.heuristic_manhattan, "Manhattan", 1.0, 1.0),
+        ("A* (Manhattan, a=1, b=2)", Robot.heuristic_manhattan, "Manhattan", 1.0, 2.0),
+        ("A* (Manhattan, a=0, b=1)", Robot.heuristic_manhattan, "Manhattan", 0.0, 1.0),
+        ("A* (Euklidesowa, a=1, b=1)", Robot.heuristic_euclidean, "Euklidesowa", 1.0, 1.0),
+    ]
+
+    for title, h_func, h_name, alpha, beta in configs:
+        path, visited_nodes, elapsed_ms = run_timed(
+            rob.a_star, labirynt, h_func, alpha, beta, return_visited_nodes=True
+        )
+        views.append(
+            build_view(
+                title,
+                path,
+                visited_nodes,
+                elapsed_ms,
+                heuristic=h_name,
+                alpha=alpha,
+                beta=beta,
+            )
+        )
 
     labirynt.display_views_gui(views, cell_size=8)
 

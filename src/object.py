@@ -1,4 +1,6 @@
 from collections import namedtuple, deque
+import heapq
+import math
 
 Punkt = namedtuple('Punkt', ['x', 'y'])
 
@@ -49,6 +51,18 @@ class Robot(Object):
         path.reverse()
         return path
 
+    
+    @staticmethod
+    def heuristic_manhattan(pos: Punkt, goal: Punkt) -> float:
+        """Odległość Manhattan: |x_n - x_G| + |y_n - y_G|."""
+        return abs(pos.x - goal.x) + abs(pos.y - goal.y)
+
+    @staticmethod
+    def heuristic_euclidean(pos: Punkt, goal: Punkt) -> float:
+        """Odległość Euklidesowa: sqrt((x_n - x_G)^2 + (y_n - y_G)^2)."""
+        return math.sqrt((pos.x - goal.x) ** 2 + (pos.y - goal.y) ** 2)
+
+    
     def bfs(self, maze):
         """Algorytm przeszukiwania wszerz (BFS). Zwraca (ścieżka, liczba_odwiedzonych_węzłów)."""
         start = maze.start_pos
@@ -96,5 +110,56 @@ class Robot(Object):
                     visited.add(neighbor)
                     parent[neighbor] = curr
                     stack.append(neighbor)
+
+        return None, visited_count
+
+    def a_star(self, maze, heuristic, alpha: float = 1.0, beta: float = 1.0):
+        """
+        Uogólniony algorytm A*: f(n) = alpha * g(n) + beta * h(n).
+        Zwraca (ścieżka, odwiedzone_stany).
+        """
+        start = maze.start_pos
+        goal = maze.goal_pos
+
+        # Kolejka priorytetowa (min-heap) przechowująca krotki: (f(n), licznik, punkt)
+        # Licznik zapobiega konfliktom przy identycznych wartościach f(n)
+        counter = 0
+        start_f = beta * heuristic(start, goal)
+        open_set = [(start_f, counter, start)]
+
+        closed_set = set()       # Węzły już przetworzone
+        parent = {start: None}   # Mapa poprzedników do odtworzenia trasy
+        g_score = {start: 0}     # Rzeczywisty koszt dotarcia od S do danego węzła
+        visited_count = 0
+
+        while open_set:
+            # Pobranie ze zbioru otwartego węzła o najmniejszym f(n)
+            _, _, curr = heapq.heappop(open_set)
+
+            # Pominięcie nieaktualnego wpisu w kolejce, jeśli węzeł był już rozwinięty
+            if curr in closed_set:
+                continue
+
+            closed_set.add(curr)
+            visited_count += 1
+
+            if curr == goal:
+                return self.reconstruct_path(parent, start, goal), visited_count
+
+            for neighbor in self.get_neighbors(maze, curr):
+                if neighbor in closed_set:
+                    continue
+
+                # Koszt pojedynczego ruchu wynosi 1
+                tentative_g = g_score[curr] + 1
+
+                # Aktualizacja trasy, jeśli znaleziono tańsze dojście do sąsiada
+                if tentative_g < g_score.get(neighbor, float('inf')):
+                    parent[neighbor] = curr
+                    g_score[neighbor] = tentative_g
+                    f_score = alpha * tentative_g + beta * heuristic(neighbor, goal)
+
+                    counter += 1
+                    heapq.heappush(open_set, (f_score, counter, neighbor))
 
         return None, visited_count

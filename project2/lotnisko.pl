@@ -139,3 +139,31 @@ pasazerowie(lo124, 0).
 %Reguły
 lot_do(Miasto, Lot ) :- lot(Lot, Miasto, _,przylot , _, _, _   ).
 lot_z(Miasto, Lot ) :- lot(Lot, Miasto, _,odlot , _, _, _   ).
+
+przylot(Lot) :- lot(Lot, _ , _, przylot, _, _, _ ).
+odlot(Lot) :- lot(Lot, _ , _, odlot, _, _, _ ).
+lot_o_numerze(Lot) :- lot(Lot, _, _, _,_,_,_).
+
+lot_planowy(Lot) :- lot(Lot, _, _, _, planowy, _, _).   
+lot_opozniony(Lot) :- lot(Lot, _, _, _, opozniony, _, _). 
+lot_odwolany(Lot) :- lot(Lot, _, _, _, odwolany, _, _). 
+
+lot_przed(Lot, Godzina) :- lot(Lot, _, GodzinaLotu, _, _, _, _), GodzinaLotu =< Godzina.
+lot_po(Lot, Godzina) :- lot(Lot, _, GodzinaLotu, _, _, _, _), GodzinaLotu > Godzina.
+
+lot_linii(Linia, Lot) :- lot(Lot, _, _, _, _, Linia, _).
+lot_samolotem(Model, Lot) :- lot(Lot, _, _, _, _, _, Model).
+lot_linii_opozniony(Linia, Lot) :- lot(Lot, _, _, _, opozniony, Linia, _).
+lot_do_kraju(Kraj, Lot) :- lot(Lot, Miasto, _, _, _, _, _), miasto(Miasto, Kraj, _).
+lot_w_europie(Lot) :- lot(Lot, Miasto, _, _, _, _, _), miasto(Miasto,_, europa).
+
+lot_z_terminala(Terminal, Lot) :- lot(Lot, _, _, _, _, _, _), bramka(Lot, Terminal,_).
+lot_na_bramce(Bramka, Lot) :- bramka(Lot, _, Bramka).
+lot_miasto_bramka(Miasto,Bramka,Lot) :- lot(Lot,Miasto,_,_,_,_,_), bramka(Lot,_,Bramka).
+
+lot_duzo_pasazerow(Lot) :- pasazerowie(Lot,Liczba), Liczba > 150.
+lot_malo_pasazerow(Lot) :- pasazerowie(Lot,Liczba), Liczba < 100. 
+lot_duzy_samolot(Lot) :- lot(Lot, _, _, _, _, _, Model), samolot(Model,_,Liczba,_), Liczba > 200.
+lot_wypelniony(Lot) :- lot(Lot, _, _, _, _, _, Model),pasazerowie(Lot,LiczbaP), samolot(Model,_,LiczbaM,_), LiczbaM*0.8 < LiczbaP.
+
+%wyszukaj_lot()
